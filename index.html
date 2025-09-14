@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BusConnect Kent+</title>
+ 
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-o9N1j7kGStb6mIYh1gGkS1tQbY4V0v+ZoGUQ5p3p3p0=" crossorigin=""></script>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="site-header" id="top">
+    <div class="container nav-wrap">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <h1>BusConnect <span class="accent">Kent+</span></h1>
+      </div>
+      <nav class="main-nav">
+        <a href="#live">Live</a>
+        <a href="#alerts">Alerts</a>
+        <a href="#routes">Map</a>
+        <a href="#plan">Plan</a>
+        <a href="#fare">Fare</a>
+        <a href="#community">Community</a>
+      </nav>
+      <button id="themeToggle" class="btn btn-ghost" aria-label="Toggle theme">🌓</button>
+    </div>
+  </header>
+
+  <!-- Hero (video or image fallback) -->
+  <section class="hero" aria-label="Welcome">
+    <video class="hero-video" autoplay muted loop playsinline>
+      <source src="videos/hero.mp4" type="video/mp4" />
+    </video>
+    <div class="hero-overlay"></div>
+    <div class="hero-content container">
+      <h2>Never Miss Your Ride Again</h2>
+      <p>Smart bus tracking, real-time alerts, and stress-free planning for Rochester Grammar students & families.</p>
+      <div class="hero-cta">
+        <a href="#plan" class="btn btn-primary">Plan My Trip</a>
+        <a href="#routes" class="btn btn-light">View Routes</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><span id="statOnTime">--</span><small>On-time %</small></div>
+        <div class="stat"><span id="statDelays">--</span><small>Active delays</small></div>
+        <div class="stat"><span id="statDiversions">--</span><small>Diversions</small></div>
+      </div>
+    </div>
+    <img class="hero-fallback" src="Lucid_Origin_A_bustling_Southwark_bus_stop_in_Strood_UK_with_a_2.jpg" alt="Kent bus" />
+  </section>
+
+  <!-- Live section: countdowns & favourites -->
+  <section id="live" class="section container">
+    <h3 class="section-title">Live Arrivals</h3>
+    <p class="section-subtitle">Live countdowns for your favourite routes & stops.</p>
+
+    <div class="fav-bar">
+      <label for="favRoute">⭐ Favourite Route:</label>
+      <select id="favRoute"></select>
+      <label for="favStop">Stop:</label>
+      <select id="favStop"></select>
+      <button id="saveFav" class="btn btn-primary">Save</button>
+      <button id="notifyBtn" class="btn btn-ghost">Enable Delay Alerts 🔔</button>
+    </div>
+
+    <div class="grid three" id="liveCards">
+      <!-- JS injects three live cards -->
+    </div>
+  </section>
+
+  <!-- Alerts carousel & filters -->
+  <section id="alerts" class="section alt">
+    <div class="container">
+      <h3 class="section-title">Service Alerts</h3>
+      <div class="filter-bar">
+        <label for="alertRouteFilter">Filter by Route:</label>
+        <select id="alertRouteFilter"></select>
+        <button id="clearAlertFilter" class="btn btn-light">Clear</button>
+      </div>
+
+      <div class="alerts-carousel">
+        <button id="prevAlert" aria-label="Previous alert" class="carousel-btn">‹</button>
+        <div id="alertViewport" class="alert-viewport">
+          <!-- JS injects alert slides -->
+        </div>
+        <button id="nextAlert" aria-label="Next alert" class="carousel-btn">›</button>
+      </div>
+      <div class="carousel-controls">
+        <button id="pauseAlerts" class="btn btn-ghost">Pause</button>
+        <button id="playAlerts" class="btn btn-ghost">Play</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive routes map -->
+  <section id="routes" class="section container">
+    <h3 class="section-title">Route Map & Live Bus Positions</h3>
+    <p class="section-subtitle">Track simulated bus movement and click a stop for ETA & status.</p>
+
+    <div class="grid two">
+      <div class="card">
+        <div id="map" class="map"></div>
+      </div>
+      <div class="card">
+        <h4>Route Health</h4>
+        <div id="routeCards" class="route-cards">
+          <!-- JS injects flippable route cards -->
+        </div>
+        <small class="muted">Positions & ETAs are simulated for training/demo.</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trip planner (smart) -->
+  <section id="plan" class="section alt">
+    <div class="container">
+      <h3 class="section-title">Plan Your Trip</h3>
+      <div class="grid two">
+        <form id="tripForm" class="card form">
+          <label>Start Location
+            <input type="text" id="start" placeholder="e.g., Strood High St" required />
+          </label>
+          <label>Destination
+            <input type="text" id="end" placeholder="e.g., Rochester Grammar" required />
+          </label>
+          <label>Preferred Time
+            <input type="time" id="prefTime" required />
+          </label>
+          <label>Preferred Route (optional)
+            <select id="prefRoute"></select>
+          </label>
+          <div class="btn-row">
+            <button type="button" id="planBtn" class="btn btn-primary">Find Options</button>
+            <button type="button" id="downloadSchedule" class="btn btn-light">Download My Schedule</button>
+          </div>
+          <p class="muted">If your chosen bus is delayed/diverted, we’ll auto-suggest the best alternate.</p>
+        </form>
+
+        <div class="card">
+          <h4>Suggested Options</h4>
+          <div id="tripResults" class="stack">
+            <!-- JS renders suggested plans -->
+          </div>
+          <div class="tips">
+            <h5>Beat the Rush</h5>
+            <ul>
+              <li>Arrive 5–7 minutes early at peak times.</li>
+              <li>Check this page before leaving home.</li>
+              <li>Pin your favourite route & stop above.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fare calculator -->
+  <section id="fare" class="section container">
+    <h3 class="section-title">Fare Estimator</h3>
+    <div class="grid two">
+      <form id="fareForm" class="card form">
+        <label>From Stop
+          <select id="fareFrom"></select>
+        </label>
+        <label>To Stop
+          <select id="fareTo"></select>
+        </label>
+        <label>Passenger Type
+          <select id="fareType">
+            <option value="student">Student</option>
+            <option value="adult">Adult</option>
+            <option value="senior">Senior</option>
+          </select>
+        </label>
+        <button type="button" id="fareCalc" class="btn btn-primary">Calculate</button>
+        <p id="fareResult" class="result"></p>
+      </form>
+
+      <div class="card">
+        <h4>How it’s calculated</h4>
+        <p>We estimate fares by zones + discounts:</p>
+        <ul>
+          <li>Base zone fare</li>
+          <li>Distance multiplier</li>
+          <li>Student/Senior discount</li>
+        </ul>
+        <p class="muted">This demo uses mock pricing logic; real fares may vary.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Community + Lost & Found -->
+  <section id="community" class="section alt">
+    <div class="container">
+      <h3 class="section-title">Community Board & Lost + Found</h3>
+
+      <div class="grid two">
+        <div class="card">
+          <h4>Community Board</h4>
+          <form id="postForm" class="form">
+            <label>Route
+              <select id="postRoute"></select>
+            </label>
+            <label>Message
+              <textarea id="postMsg" rows="3" placeholder="Share tips, crowd info, or a heads-up…"></textarea>
+            </label>
+            <button type="button" id="postBtn" class="btn btn-primary">Post</button>
+          </form>
+          <div id="posts" class="stack posts">
+            <!-- JS renders posts -->
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Lost & Found</h4>
+          <form id="lostForm" class="form">
+            <label>Item
+              <input type="text" id="lostItem" placeholder="e.g., Blue water bottle" />
+            </label>
+            <label>Route
+              <select id="lostRoute"></select>
+            </label>
+            <button type="button" id="lostBtn" class="btn btn-light">Report Item</button>
+          </form>
+          <div id="lostList" class="stack lost">
+            <!-- JS renders lost items -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© <span id="year"></span> BusConnect Kent+. Training demo for students. Not affiliated with Arriva.</p>
+      <a class="btn btn-ghost" href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="script.js"></script>
+</body>
+</html>
+
+
+
